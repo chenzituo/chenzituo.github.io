@@ -3,8 +3,8 @@ title: "How and why should we redefine latent representations of PDE solutions a
 date: 2026-10-01T10:47:44-04:00
 draft: false
 tags: [functional-learning, pdes, neural-networks, flow-matching]
-description: "A functional view of latent codes for PDE solutions, developed through functional gradient descent, operator learning, flow matching, and an RKHS field generator."
-summary: "Why PDE learning needs a functional view of latent codes, how it connects functional gradient descent, operator learning, and flow matching, and what it lets us say about a field generator's guarantees."
+description: "Why latent representations of PDE solutions should be judged by the updates they carry, developed through functional gradient descent, operator learning, flow matching, and an RKHS field generator."
+summary: "Optimizers, operator networks, and generative models all move functions. This post argues that a latent code for PDE solutions should be judged by the updates it can carry, not only by the fields it reconstructs."
 showtoc: true
 tocopen: false
 UseHugoToc: true
@@ -12,18 +12,22 @@ math: true
 ShowReadingTime: true
 publishDate: 2026-10-01T10:47:44-04:00
 completed: true
-lastmod: 2026-12-05
 ---
 
 *Click any figure to open its full-resolution image.*
 
-Suppose we learn temperature fields from simulations. Different simulations store different meshes, but we want to describe the same physical quantity. We may need its gradient to compute heat flux, predict its response to new initial conditions, or reconstruct it from incomplete measurements. Each use asks something different of the learned field.
+Suppose we learn temperature fields from simulations stored on different meshes. Sometimes we want to solve for one field, sometimes predict the field under new boundary conditions, and sometimes reconstruct it from a few sensors with honest uncertainty. Neural PDE models usually handle all three by compressing fields into latent codes \(z\) and decoding them with a network: fixing \(z\) defines a whole function \(u_z(x)\).
 
-Neural PDE models often compress these observations into latent vectors. With a coordinate-query decoder, fixing the code \(z\) defines a whole function \(u_z(x)\). Its meaning comes from the code and decoder together. The important question is what this represented function lets us compute accurately.
+We usually judge such a representation by **reconstruction**: does decoding \(z\) give the field back? I think this is the wrong first question. Each of the three tasks *moves* a function. An optimizer moves a candidate solution, an operator network moves features layer by layer, and a generative model moves noise toward data. **A representation should be judged by the updates it can carry, and by the norm in which those updates are measured, not only by the fields it can reconstruct.** That is what I mean by functional learning: the field, the operations we apply to it, and the accuracy we need all become part of the learning problem.
 
-**Functional learning makes the field, its physical operations, and its required accuracy part of the learning problem.** We begin with those requirements, explain how arrays and codes describe functions, and then develop three learning tasks: finding a function, learning a map between functions, and generating a law over functions. Examples from functional gradient descent (FGD), functional operator learning (FOL), and functional flow matching (FFM) make these tasks concrete. Their shared ingredients lead to model design and accuracy requirements. Section 6 then applies the framework to RKHS Flow, our conditional field generator, before the Outlook and the derivations in Appendix A.
+The post follows this claim in four steps:
 
-*Reading guide.* Sections 1–2 set up the vocabulary used throughout. The three parts of Section 3 can be read independently. Sections 4–5 collect design choices and error estimates; Section 6 is the most technical; it draws on the RKHS and FFM parts of Section 3 and on Section 5.
+1. **What we need** from a learned field, and how codes and decoders define functions (Sections 1–2).
+2. **Three ways to move a function** (Section 3): functional gradient descent (FGD) finds one solution, functional operator learning (FOL) learns a solution map, and functional flow matching (FFM) generates a distribution of solutions. In each, success depends on whether the representation can express the update the task needs.
+3. **Design and accuracy** (Sections 4–5). The decoder's geometry decides which updates are available. Errors split into what the representation misses, what the learned update misses, and what the numerics add.
+4. **RKHS Flow** (Section 6), our conditional field generator, built so that every update of its finite state has an exact meaning as a field update. The Outlook (Section 7) proposes experiments that would test the claim, and Section 8 summarizes what I take away.
+
+*Reading guide.* Sections 1–2 set up the vocabulary used throughout. The three parts of Section 3 can be read independently. Sections 4–5 collect design choices and error estimates. Section 6 is the most technical; it draws on the RKHS and FFM parts of Section 3 and on Section 5. Proofs are in Appendix A and implementation details of FGD in Appendix B.
 
 ## 1. What do we need from a learned PDE solution?
 
@@ -131,19 +135,19 @@ Here \(m\) identifies the partition, basis, or decoder, and \(d_m\) counts the r
 
 There are several things we might learn with such a representation:
 
-| Object | Mathematical question | Example |
-| --- | --- | --- |
-| One function | \(\min_{u\in H}\mathcal L(u)\) | Solve a PDE by residual minimization |
-| A map between functions | Learn \(\mathcal S:a\mapsto u\) | Map coefficients or initial data to solutions |
-| A law over functions | Generate \(u\sim\mu\) | Sample a family of physically admissible fields |
+| Object | Mathematical question | How a function moves | Example |
+| --- | --- | --- | --- |
+| One function | \(\min_{u\in H}\mathcal L(u)\) | In optimization time \(s\) (FGD) | Solve a PDE by residual minimization |
+| A map between functions | Learn \(\mathcal S:a\mapsto u\) | Through network depth \(\ell\) (FOL) | Map coefficients or initial data to solutions |
+| A law over functions | Generate \(u\sim\mu\) | In generative time \(\tau\) (FFM) | Sample a family of physically admissible fields |
 
-For the first problem, we need an update that reduces a functional \(\mathcal L(u)\). For the second, we need a shared map that takes different input functions to their corresponding solutions. For the third, we need dynamics that produce the intended distribution. These lead to functional gradient descent, operator learning, and functional flow matching, respectively.
+For the first problem, we need an update that reduces a functional \(\mathcal L(u)\). For the second, we need a stack of layers that carries each input function to its solution. For the third, we need a velocity that carries noise to the intended distribution. All three move a function along some axis, and in all three the representation decides which moves are possible.
 
 **Notation.** We use \(t\) for physical time, \(s\) for optimization time, \(\tau\) for generative time, and \(\ell\) for network-layer depth. A space-time field \(u(x,t)\) can be one state in an optimization, operator construction, or generative process; updating that state can change the entire field while \(t\) remains its physical coordinate.
 
-## 3. Three tasks of functional learning
+## 3. Three ways to move a function {#3-three-tasks-of-functional-learning}
 
-We now develop the mathematics of these three targets: a function specified by an objective, a solution map specified by a PDE family, and a law specified by data and conditioning information.
+We now take the three tasks in turn: a function specified by an objective, a solution map specified by a PDE family, and a law specified by data and conditioning. Each moves a function along a different axis, and each leads to the same lesson: the result can only be as good as the update the representation carries.
 
 ### Functional optimization (FGD): finding one solution {#functional-gradient-descent}
 
@@ -295,9 +299,9 @@ Functional gradients and inexact-gradient methods predate this paper. Its distin
 
 #### Three representations for functional updates {#two-applications-wave-equations-and-inverse-rendering}
 
-FGD's three main experiments use different coordinates for their functions. **Only the wave-equation example uses a Fourier representation.** The following descriptions combine the paper's [Section 4 and Appendix B](https://arxiv.org/html/2606.16926v1#S4) with static inspection of the authors' [released implementation](https://github.com/dccsillag/experiments-adaptive-fgd/tree/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc); they do not reproduce the reported runs.
+FGD's three main experiments store their functions in three different ways. In each one, watch two things: **what the gradient is**, and **what grows when the representation is refined**. The pattern repeats: refinement first copies stored values, so the represented function does not change, and the next gradient step then uses the extra freedom. The descriptions combine the paper's [Section 4 and Appendix B](https://arxiv.org/html/2606.16926v1#S4) with a reading of the authors' [released implementation](https://github.com/dccsillag/experiments-adaptive-fgd/tree/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc). [Appendix B](#fgd-implementation-details) records how that code tests gradient accuracy; its tests are looser than the theorem requires.
 
-##### Case 1: RKHS regression with a tree representation
+##### Case 1: regression, where the kernel decides the gradient
 
 The first experiment fits observations \((X_i,Y_i)\). Its numerical representation partitions the input-feature domain into rectangular tree leaves \(C_j\), storing one value \(z_j\) per leaf:
 
@@ -348,25 +352,13 @@ This kernel sum is **exact**. At a sample, \(g(X_j)=N^{-1}\sum_i r_iK(X_i,X_j)\)
 
 This is differentiation with respect to the **function's values**, not spatial differentiation of the tree. No \(\partial_xu_m\) is required. For cross-entropy, the scalar loss derivative replaces \(r_i\). The paper permits the tree and approximate gradient to live in a larger space of bounded functions, even though they generally do not belong to the RKHS defining the gradient ([Section 4.1 and Appendix A.1.2](https://arxiv.org/html/2606.16926v1#S4.SS1)).
 
-Half-MSE has \(L_{\rm sm}=1\) in the supremum norm: its quadratic remainder is \((2N)^{-1}\sum_i h(X_i)^2\le\frac12\|h\|_\infty^2\). In the RKHS norm its sharp constant is instead \(\lambda_{\max}(G)/N\), where \(G_{ij}=K(X_i,X_j)\). The code's logit cross-entropy has a supremum-norm bound \(L_{\rm sm}\le1/4\); probability-valued cross-entropy needs a range away from zero and one for a finite uniform bound.
-
-The tree fits \(b_j=g(c_j)\) at each leaf center. With \(R_j\) its radius, the RBF kernel gives a spatial Lipschitz bound and a computable error bound:
-
-$$
-L_g^{\rm space}=
-\frac1N\sum_i|r_i|\sqrt{\frac{2\gamma}{e}},
-\qquad
-U_m=L_g^{\rm space}\max_jR_j,
-\qquad S_m=\max_j|b_j|.
-$$
-
-This spatial bound differs from loss smoothness. On the represented domain, \(U_m\) bounds the sup-norm gradient error. The code accepts \(U_m/S_m<1/3\), or exits at depth 16. Otherwise it splits **every leaf** along its widest interval, copies parent values, and refits before updating \(z_j^+=z_j-\eta b_j\) ([regression code](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/kernel-regression/ours.py#L154-L287)).
+To refine, the code splits **every leaf** along its widest side, copies the parent value into both children, and fits the next gradient on the finer tree (Figure 3).
 
 {{< figure src="figures/fgd-tree-representation.svg" link="figures/fgd-tree-representation.svg" width="720" alt="A tree partition with two constant leaf values is split into four leaves by copying parent values. The same observation locations remain in place. A subsequent kernel-gradient update changes the four values independently." caption="**Figure 3.** What grows in regression: the vector of leaf values. Copying preserves the current function; a newly fitted gradient changes it. The numerical values illustrate the two stages and are not experimental results. Original LaTeX/TikZ schematic based on the [released regression implementation](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/kernel-regression/ours.py)." >}}
 
 Direct Euclidean descent on those same leaf values would instead use \(\partial\mathcal L/\partial z_j=N^{-1}\sum_{X_i\in C_j}r_i\). FGD first forms the kernel-weighted correction field from all observations, then approximates it with the tree. This is another concrete instance of the distinction between a function-space gradient and a coefficient gradient.
 
-##### Case 2: a wave solution from Fourier-bin values
+##### Case 2: a wave solution stored as Fourier coefficients
 
 The second experiment optimizes the whole space-time solution \(u(t,x,y)\) of
 
@@ -378,8 +370,6 @@ $$
 
 The loss combines its wave-equation residual with initial-condition penalties, much as a space-time PINN objective does ([FGD, Section 4.2](https://arxiv.org/html/2606.16926v1#S4.SS2)).
 
-For the paper's loss, collect the wave residual and two initial traces into a bounded linear operator \(A:H^2\to Y\). Then \(\mathcal L(u)=\frac12\|Au-b\|_Y^2\), so \(L_{\rm sm}=\|A\|^2\) is a smoothness bound. Determining its numerical value requires the operator norms and the chosen normalizations.
-
 Here the stored values describe the Fourier transform, not physical grid-point values. For frequency cells \(Q_j\), write
 
 $$
@@ -389,18 +379,7 @@ $$
 
 where \(\kappa\) contains one temporal and two spatial frequencies. The coefficients \(z_j\) are complex. An inverse-transformed frequency box is a modulated product of sinc functions, so constants in frequency space produce a continuous field in physical space. PDE derivatives can be evaluated through this synthesis; under the angular-frequency convention, for example, \(\mathcal F[\partial_t^2u]=-\kappa_0^2\widehat u\). The paper derives the \(H^2\)-gradient directly in Fourier coordinates.
 
-The code fits the Fourier gradient at bin centers, then samples eight random offsets per bin to estimate
-
-$$
-\widehat r_m^2=
-\frac{\sum_j|Q_j|\,\operatorname{mean}_{q}
- w(\kappa_{jq})|\widehat g_m(\kappa_{jq})-\widehat g(\kappa_{jq})|^2}
-{\sum_j|Q_j|\,\operatorname{mean}_{q}
- w(\kappa_{jq})|\widehat g_m(\kappa_{jq})|^2},
-\quad w(\kappa)=1+|\kappa|^2+|\kappa|^4.
-$$
-
-If the test fails, it doubles all three axes, copies parents into eight children, and refits. The frequency box remains fixed. The inspected script stops at \(\widehat r_m\le50\) or side length 128 and uses \(\eta=0.1\). **That threshold does not enforce Algorithm 1's small relative error.** The sampled test also omits an outside-box error bound; Appendix B.2 describes a stronger protocol ([fitting and test](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/wave-equation/sandbox_ours.py#L195-L292), [loop](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/wave-equation/sandbox_ours.py#L424-L433)).
+When the gradient fit is not accurate enough, the code doubles the resolution along all three frequency axes, copies each parent bin into its eight children, and refits (Figure 4).
 
 {{< figure src="figures/fgd-fourier-representation.svg" link="figures/fgd-fourier-representation.svg" width="720" alt="A two-dimensional slice of a Fourier grid shows coarse constant bins, finer bins holding copied parent values, and independently changed fine-bin coefficients after descent. An inverse Fourier transform decodes these values into a physical field." caption="**Figure 4.** What grows in the wave solve: frequency-bin coefficients. The full representation has three frequency axes; the diagram shows a two-dimensional slice. Refinement preserves the transform before the gradient update. Original LaTeX/TikZ schematic based on the [released wave implementation](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/wave-equation/sandbox_ours.py)." >}}
 
@@ -408,7 +387,7 @@ Figure 5 shows physical-time slices of the optimized function. The plotted sampl
 
 {{< figure src="figures/fgd-wave-solution.png" link="figures/fgd-wave-solution.png" alt="Six physical-time snapshots of a wave solution: neural network approximation, adaptive functional gradient descent, and reference solution in three rows." caption="**Figure 5.** Physical-time slices of the wave solution: neural approximation, adaptive FGD, and reference, from top to bottom. Source: [Csillag et al., Figure 3](https://arxiv.org/abs/2606.16926v1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)." >}}
 
-##### Case 3: radiance fields from voxels and spherical harmonics
+##### Case 3: a 3D scene stored in voxels
 
 Inverse rendering changes the task operator. The unknown functions describe scene density \(\sigma(x)\) and view-dependent RGB color \(c(x,\omega)\); a differentiable renderer predicts the images used in the loss ([FGD, Section 4.3](https://arxiv.org/html/2606.16926v1#S4.SS3)). The rendering operator is nonlinear, so the function-space objective remains nonconvex.
 
@@ -426,22 +405,7 @@ $$
 d_m=n^3\bigl[1+3(L+1)^2\bigr].
 $$
 
-Loss smoothness here requires a uniform bound on the rendering loss's Hessian over admissible states. Its curvature depends on the current fields; the inspected code does not compute a global \(L_{\rm sm}\).
-
-The default code samples eight spatial points per voxel, averages density gradients, and fits color gradients in the fixed spherical-harmonic basis. It reports a volume-weighted fitting-loss estimate \(E_{\rm fit}\), then tests
-
-$$
-\widehat r_m=
-\sqrt{\frac{E_{\rm fit}}{S_\sigma^2+S_c^2}},
-\qquad
-S_\sigma^2+S_c^2=
-\sum_v|V_v|\left[
-\widehat g_{\sigma,v}^2+
-\sum_{\ell,m}\|\widehat a_{v,\ell m}\|_{\mathbb R^3}^2
-\right].
-$$
-
-It accepts \(\widehat r_m<0.4\), or exits when a grid side reaches 128 or fixed-grid mode is enabled. Otherwise it doubles every spatial axis, copies attributes, and refits before applying separate density/color learning rates. **The angular degree stays fixed.** \(E_{\rm fit}\) uses sampled density and angular losses; it is not a certified bound on the full gradient error ([fitting loss](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/functional_radiance/models/our_model/representation.py#L617-L719), [training loop](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/functional_radiance/models/our_model/train.py#L583-L647)).
+Refinement doubles every spatial axis and copies each voxel's attributes into its eight children; the angular degree \(L\) stays fixed (Figure 6). Each refinement therefore multiplies \(d_m\) by eight.
 
 {{< figure src="figures/fgd-voxel-representation.svg" link="figures/fgd-voxel-representation.svg" width="720" alt="A spatial voxel is divided into eight children that inherit its density and RGB spherical-harmonic coefficient tuple. Each voxel stores density plus fixed-degree angular coefficients; only spatial resolution increases." caption="**Figure 6.** What grows in inverse rendering: the number of voxel attribute tuples in z. The spherical-harmonic basis stays fixed. The diagram shows one parent; the implementation refines the whole grid. Copying alone preserves the default fields, while additional visibility masking in the training loop can change density. Original LaTeX/TikZ schematic based on the released implementation." >}}
 
@@ -449,9 +413,7 @@ Figure 7 shows finer plant leaves emerging during optimization and compares test
 
 {{< figure src="figures/fgd-inverse-rendering.png" link="figures/fgd-inverse-rendering.png" alt="Novel-view renderings of a potted plant through optimization iterations, comparing a neural network, fixed-grid FGD, and adaptive FGD, with test-loss curves." caption="**Figure 7.** Inverse rendering of the Ficus scene through optimization iterations, with test-loss curves for neural, fixed, and adaptive FGD representations. Source: [Csillag et al., Figure 4](https://arxiv.org/abs/2606.16926v1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)." >}}
 
-These checked-in settings are not recovered configurations of the plotted runs. The paths do not compute \(L_{\rm sm}\) to choose learning rates; the paper reports tuning them ([Section 4](https://arxiv.org/html/2606.16926v1#S4)). Verified error bounds and suitable step sizes are still required by the theorem.
-
-In each case, \(z_m\) describes one function and adaptation expands its possible updates. Changing the problem data changes the desired solution; the next task learns a map across problems.
+**In all three cases, \(z_m\) describes one function, and refinement enlarges the set of updates available to it without changing the function itself.** This is the representation-level reading of the theorem: an update can only be as accurate as the representation that carries it. Changing the problem data changes the desired solution; the next task learns a map across problems.
 
 ### Functional operator learning (FOL): predicting across problems {#functional-operator-learning}
 
@@ -545,7 +507,7 @@ e_{k+1}\le q e_k+\eta,
 \boxed{e_J\le q^J e_0+\frac{1-q^J}{1-q}\eta.}
 $$
 
-Depth reduces unfinished iteration, the first term. Improving kernels, nonlinearities, or quadrature reduces the second term, the block-approximation error amplified by stability. **Depth alone cannot remove the approximation floor.**
+Depth reduces unfinished iteration, the first term. Improving kernels, nonlinearities, or quadrature reduces the second term, the block-approximation error amplified by stability. **Depth alone cannot remove the approximation floor.** In the language of this post, each block must carry one Picard update accurately; adding blocks cannot compensate for a block that cannot.
 
 #### What the FOL approximation theorem guarantees
 
@@ -680,7 +642,7 @@ The FFM paper tests generation of \(64\times64\) Navier–Stokes fields using an
 
 {{< figure src="figures/ffm-navier-stokes-samples.png" link="figures/ffm-navier-stokes-samples.png" alt="Independent Navier–Stokes field samples from the dataset, FFM, DDPM, DDO, and GANO, with a table comparing density and spectrum errors." caption="**Figure 12.** Samples and distributional diagnostics in the FFM Navier–Stokes experiment. Matching a collection of field statistics differs from solving an individual initial-value problem. Source: [Kerrigan et al., Figure 2 and Table 2a](https://proceedings.mlr.press/v238/kerrigan24a.html)." >}}
 
-The generative ODE advances \(\tau\), not the fluid's physical time. The experiment supports an empirical comparison of field distributions; it does not establish that each generated field satisfies a specified PDE trajectory.
+The generative ODE advances \(\tau\), not the fluid's physical time.
 
 #### Example: conditioning a function law on observations
 
@@ -704,6 +666,7 @@ Conditioning the learned velocity and enforcing observations during sampling are
 | Update mechanism | Negative Riesz gradient | Repeated approximate fixed-point blocks | Learned generative velocity |
 | Essential structure | Geometry and gradient accuracy | PDE well-posedness, contraction, kernel and nonlinear approximation | Measures, covariance, conditional paths |
 | Iteration meaning | Optimization time | Network-block depth: refinement of a whole candidate trajectory | Generative time |
+| What the representation must carry | The Riesz gradient, to relative accuracy | One fixed-point block, to error \(\eta\) | The conditional-mean velocity, from a well-chosen source |
 
 FFM's velocity need not be a gradient field. All three constructions face questions about representation, approximation, and stability.
 
@@ -899,9 +862,15 @@ For coupled random initial states, an RMS version gives a corresponding Wasserst
 
 ## 6. RKHS Flow: representation, velocity model, and conditional generation {#what-makes-an-rkhs-flow-functional}
 
-Suppose eight observed fields are available and we want to generate the next one. The sampler starts with noise, repeatedly calls a velocity model, and produces a forecast. To call this a *field* model, we must say what function its finite state represents, what each predicted update means for that function, and how the observations condition generation.
+Sections 3–5 kept returning to one requirement: a finite state should carry updates that mean something for the field, and errors should split into parts we can name. RKHS Flow is our attempt to build a conditional field generator in which both hold exactly.
 
-**RKHS Flow connects three ingredients: a field representation, a learned velocity, and a conditional sampler.** The geometry supplies a lift, a source covariance, and an error norm. A neural network learns the velocity. The sampler decides how to use that velocity together with history or measurements. These roles are related, but none substitutes for the others.
+Concretely, suppose eight observed fields are available and we want to generate the next one. A sampler starts from noise, repeatedly calls a learned velocity, and produces a forecast. RKHS Flow fixes three ingredients:
+
+- **A field meaning for the state.** A lift turns every stored vector, and every update of it, into a field: \(\Delta f=\mathcal S_X\Delta u\), exactly.
+- **A learned velocity.** A neural network predicts how the state should move; the RKHS geometry supplies the source noise and the error norm.
+- **A conditional sampler.** It decides how history or sparse measurements steer generation.
+
+None of these substitutes for the others. The payoff, developed in [What the field geometry guarantees](#rkhs-geometry-guarantees), is an error budget with three named terms: what the observations cannot see, what the network gets wrong, and what the sampler adds.
 
 Two worked examples from the author's *Architecture & worked trajectories* note (15 October 2026) ground the discussion: forecasting a DynaBench field from clean history, and reconstructing a 15-day ocean window from sparse measurements. We follow the computation before examining its guarantees and transport-design choices. The [reading ledger](https://github.com/chenzituo/chenzituo.github.io/blob/main/content/posts/functional-learning/materials/reading-ledger.md) records the source and scope of these examples.
 
@@ -1203,7 +1172,7 @@ The architecture note makes the practical motivation concrete: RKHS geometry let
 
 ## 7. Outlook {#6-outlook}
 
-Two directions follow from treating PDE solutions as functions: improve corrections to individual solutions, and generate their uncertainty more faithfully. The first two topics concern solvers; the last two extend the representation and source questions developed in the RKHS Flow example. Here \(H\) is a Hilbert space of fields whose norm measures relevant physical errors.
+If the claim of this post is right, the bottleneck in functional PDE learning is often not the network but whether the representation can carry the update a task needs. The four questions below are ways to test that claim. The first two concern solvers: correcting individual solutions. The last two concern generation: representing uncertainty more faithfully, extending the representation and source questions from RKHS Flow. Here \(H\) is a Hilbert space of fields whose norm measures relevant physical errors.
 
 ### Diagnosing stalled training {#diagnosing-blocked-functional-descent}
 
@@ -1285,6 +1254,14 @@ Here \(v_\tau\) is the generative velocity, \(\mathcal L_{\mathrm{phys}}\) measu
 A linear-Gaussian inverse problem with a known posterior provides a first test. Compare sources and velocities using physical residuals, posterior moments, uncertainty calibration, and sampling cost.
 
 A functional formulation specifies which updates, errors, and laws should agree across discretizations. Its value for PDE learning becomes concrete when that agreement improves physical predictions and yields a reliable solver or a trustworthy ensemble at an affordable cost.
+
+## 8. What I take away {#takeaways}
+
+- **Judge a representation by its updates.** Reconstruction accuracy says little about whether gradient steps, layers, or velocities move the field correctly. The PINN identity \(\dot u=-J_\theta J_\theta^*g\) is the simplest example: a perfectly expressive network can still move its field in the wrong directions.
+- **Choose the norm before the model.** The norm decides what "steepest", "small error", and "close distributions" mean. Derivatives and fluxes need norms that can see them.
+- **Refine by copying, then move.** Function-preserving transfer lets a code grow without disturbing the current field. In generation, the newly resolved directions still need the right randomness.
+- **Name the error terms.** The representation floor, the learned-update error, and the numerical error add up separately, and only the middle one improves with a better network.
+- **Keep the clocks apart.** Physical time, optimization time, layer depth, and generative time answer different questions. Mixing them hides what a model actually computes.
 
 ## Appendix A. RKHS Flow derivations {#rkhs-flow-proofs}
 
@@ -1530,6 +1507,66 @@ Z_X\sim\mathcal N(0,G_X)
 $$
 
 Thus these sources do not have uniformly bounded second moments in the RKHS as \(N\) grows. For an infinite-rank covariance expansion \(Z=\sum_k\sqrt{c_k}\xi_k\phi_k\), the formal covariance-RKHS norm is \(\sum_k\xi_k^2\), which diverges almost surely for independent standard Gaussian \(\xi_k\). The field can still be a valid random element of a weaker ambient Hilbert space when its covariance is trace class there. Its Cameron–Martin space describes shifts, not typical draws. Our finite-dimensional examples avoid this infinite-rank issue; a continuum extension must specify the ambient norm, data and source regularity, and approximation of both laws before applying a distributional error bound.
+
+## Appendix B. How the FGD code tests gradient accuracy {#fgd-implementation-details}
+
+This appendix collects the implementation details behind the three FGD cases in Section 3. They combine the paper's [Section 4 and Appendix B](https://arxiv.org/html/2606.16926v1#S4) with static inspection of the authors' [released implementation](https://github.com/dccsillag/experiments-adaptive-fgd/tree/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc); we did not rerun the reported experiments. Here \(L_{\rm sm}\) is the loss smoothness constant and \(U_m,S_m\) are the error bound and gradient size in Algorithm 1's acceptance test \((1+\epsilon)U_m<\epsilon S_m\).
+
+### B.1. Regression with a tree {#fgd-tree-details}
+
+Half-MSE has \(L_{\rm sm}=1\) in the supremum norm: its quadratic remainder is \((2N)^{-1}\sum_i h(X_i)^2\le\frac12\|h\|_\infty^2\). In the RKHS norm its sharp constant is instead \(\lambda_{\max}(G)/N\), where \(G_{ij}=K(X_i,X_j)\). The code's logit cross-entropy has a supremum-norm bound \(L_{\rm sm}\le1/4\); probability-valued cross-entropy needs a range away from zero and one for a finite uniform bound.
+
+The tree fits \(b_j=g(c_j)\) at each leaf center. With \(R_j\) its radius, the RBF kernel gives a spatial Lipschitz bound and a computable error bound:
+
+$$
+L_g^{\rm space}=
+\frac1N\sum_i|r_i|\sqrt{\frac{2\gamma}{e}},
+\qquad
+U_m=L_g^{\rm space}\max_jR_j,
+\qquad S_m=\max_j|b_j|.
+$$
+
+This spatial bound differs from loss smoothness. On the represented domain, \(U_m\) bounds the sup-norm gradient error. The code accepts \(U_m/S_m<1/3\), or exits at depth 16. Otherwise it splits **every leaf** along its widest interval, copies parent values, and refits before updating \(z_j^+=z_j-\eta b_j\) ([regression code](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/kernel-regression/ours.py#L154-L287)).
+
+### B.2. The wave solve in Fourier bins {#fgd-wave-details}
+
+For the paper's loss, collect the wave residual and two initial traces into a bounded linear operator \(A:H^2\to Y\). Then \(\mathcal L(u)=\frac12\|Au-b\|_Y^2\), so \(L_{\rm sm}=\|A\|^2\) is a smoothness bound. Determining its numerical value requires the operator norms and the chosen normalizations.
+
+The code fits the Fourier gradient at bin centers, then samples eight random offsets per bin to estimate
+
+$$
+\widehat r_m^2=
+\frac{\sum_j|Q_j|\,\operatorname{mean}_{q}
+ w(\kappa_{jq})|\widehat g_m(\kappa_{jq})-\widehat g(\kappa_{jq})|^2}
+{\sum_j|Q_j|\,\operatorname{mean}_{q}
+ w(\kappa_{jq})|\widehat g_m(\kappa_{jq})|^2},
+\quad w(\kappa)=1+|\kappa|^2+|\kappa|^4.
+$$
+
+If the test fails, it doubles all three axes, copies parents into eight children, and refits. The frequency box remains fixed. The inspected script stops at \(\widehat r_m\le50\) or side length 128 and uses \(\eta=0.1\). **That threshold does not enforce Algorithm 1's small relative error.** The sampled test also omits an outside-box error bound; Appendix B.2 describes a stronger protocol ([fitting and test](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/wave-equation/sandbox_ours.py#L195-L292), [loop](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/wave-equation/sandbox_ours.py#L424-L433)).
+
+### B.3. Inverse rendering with voxels {#fgd-voxel-details}
+
+Loss smoothness here requires a uniform bound on the rendering loss's Hessian over admissible states. Its curvature depends on the current fields; the inspected code does not compute a global \(L_{\rm sm}\).
+
+The default code samples eight spatial points per voxel, averages density gradients, and fits color gradients in the fixed spherical-harmonic basis. It reports a volume-weighted fitting-loss estimate \(E_{\rm fit}\), then tests
+
+$$
+\widehat r_m=
+\sqrt{\frac{E_{\rm fit}}{S_\sigma^2+S_c^2}},
+\qquad
+S_\sigma^2+S_c^2=
+\sum_v|V_v|\left[
+\widehat g_{\sigma,v}^2+
+\sum_{\ell,m}\|\widehat a_{v,\ell m}\|_{\mathbb R^3}^2
+\right].
+$$
+
+It accepts \(\widehat r_m<0.4\), or exits when a grid side reaches 128 or fixed-grid mode is enabled. Otherwise it doubles every spatial axis, copies attributes, and refits before applying separate density/color learning rates. **The angular degree stays fixed.** \(E_{\rm fit}\) uses sampled density and angular losses; it is not a certified bound on the full gradient error ([fitting loss](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/functional_radiance/models/our_model/representation.py#L617-L719), [training loop](https://github.com/dccsillag/experiments-adaptive-fgd/blob/57f0bab8df7bd3fe5e4d1ff8c23953989c62befc/src/functional_radiance/models/our_model/train.py#L583-L647)).
+
+### B.4. What the checks do and do not certify {#fgd-code-scope}
+
+These checked-in settings are not recovered configurations of the plotted runs. The paths do not compute \(L_{\rm sm}\) to choose learning rates; the paper reports tuning them ([Section 4](https://arxiv.org/html/2606.16926v1#S4)). Verified error bounds and suitable step sizes are still required by the theorem.
 
 ## References
 

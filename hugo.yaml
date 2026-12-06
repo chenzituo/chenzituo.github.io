@@ -6,6 +6,11 @@ timeZone: America/New_York
 enableRobotsTXT: true
 buildDrafts: false
 buildFuture: false
+# Last-updated dates come from each page's latest git commit (the deploy
+# workflow fetches full history). Front-matter lastmod is a fallback.
+enableGitInfo: true
+frontmatter:
+  lastmod: [':git', 'lastmod', ':default']
 pagination:
   pagerSize: 10
 outputs:

@@ -59,8 +59,9 @@
       "render_page_height": 4200,
       "modifications": "Figure-only crop; surrounding prose and original caption omitted; no changes within figure.",
       "rights_note": "Copyright authors; arXiv non-exclusive distribution license is not a reuse license. Single figure excerpt for focused scholarly commentary.",
-      "displayed_in_article": true,
-      "generator": "materials/extract_source_figures.py"
+      "displayed_in_article": false,
+      "generator": "materials/extract_source_figures.py",
+      "retired_note": "Removed from the article in the 2026-12-05 argument revision to keep one running argument; asset retained."
     },
     {
       "file": "figures/wods-decomposition.png",
@@ -119,8 +120,9 @@
       "render_page_height": 4200,
       "modifications": "Figure-only crop; surrounding prose and original caption omitted; no changes within figure.",
       "rights_note": "CC BY 4.0",
-      "displayed_in_article": true,
-      "generator": "materials/extract_source_figures.py"
+      "displayed_in_article": false,
+      "generator": "materials/extract_source_figures.py",
+      "retired_note": "Removed from the article in the 2026-12-05 argument revision to keep one running argument; asset retained."
     },
     {
       "file": "figures/neural-shapes-pipeline.png",

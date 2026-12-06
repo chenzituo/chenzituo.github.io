@@ -45,3 +45,7 @@ Source identity: *FGD: a field model with denoising dynamics* / *Architecture & 
 - Pages 7–8 align stages and use shared color scales; page 8 fixes the physical date → exposes what each loop operation changes → retain panel labels, all selected panels, and color bars, with explicit reading directions in the caption.
 
 Remaining research decision: evaluate representation/source/loss choices with matched backbones and budgets, and test forecast skill or reconstruction accuracy on full support. The note's worked examples motivate this protocol; they do not resolve those comparisons.
+
+## Argument and presentation revision (2026-12-05)
+
+Author feedback: the article lacked a clear logic, research point of view, and accessible presentation. The article now states one thesis, drawn from its own Sections 4 and 6: a representation should be judged by the updates it carries (gradient steps, operator layers, generative velocities) and the norm in which they are measured, not only by reconstruction. FGD, FOL, and FFM are framed as three ways to move a function; the Section 3 summary table gains a "what the representation must carry" row; Section 6 opens by motivating RKHS Flow as a generator whose updates have exact field meaning and whose error splits into named terms; Section 8 lists takeaways. Implementation-level details of the FGD code (smoothness constants, acceptance tests, thresholds, code links) moved unchanged into Appendix B; figure numbering is unchanged. No sources were re-read and no numerical results changed.

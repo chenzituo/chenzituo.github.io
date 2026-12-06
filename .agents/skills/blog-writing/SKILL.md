@@ -19,6 +19,8 @@ Work relative to the blog repository root. This skill is local to the blog; it d
 
 Organize a synthesis around one reader question and a running example. Let each section resolve the question needed by the next; assign papers roles in that argument instead of giving each paper a disconnected mini-summary. Before adding an outlook, write the missing bridge explicitly: what object, operation, or dependency carries over, and what does not?
 
+State the post's thesis in the introduction as a claim the author would defend, and close sections by saying what they contribute to it; a summary of papers is not a point of view. Look for a single mechanism that explains why the sections belong together (e.g. the walk's forgetting property in Walk on Anything; updates-over-reconstruction in Functional Learning). Keep caveats in captions, scope notes, or appendices rather than inside every explanation, and move code-level audits to an appendix.
+
 Start with the reader's concrete problem, then develop the mechanism and its implications. Name what is learned, what is solved, what is represented, and what is assumed. Distinguish a paper's demonstrated scope from the author's research extrapolation.
 
 For supplied papers, verify identity and requested versions. Record inspected pages/sections, claims, extraction gaps, and unresolved comparisons in `materials/reading-ledger.md`; record exact URLs and useful provenance in `sources.json`. Use the available research-paper-reading skill for substantial paper analysis. Keep quotes short, respect source-specific summarization limits, and write original derivations/examples where useful. Do not use abstract-level reading to imply a full theorem or benchmark audit.
