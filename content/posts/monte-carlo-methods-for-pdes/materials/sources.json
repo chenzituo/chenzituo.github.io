@@ -101,6 +101,79 @@
       "downloaded_on": "2026-10-12",
       "extraction": "readable targeted text",
       "local_matches": []
+    },
+    {
+      "key": "nwos",
+      "title": "Solving Poisson Equations using Neural Walk-on-Spheres",
+      "authors": [
+        "Hong Chul Nam",
+        "Julius Berner",
+        "Anima Anandkumar"
+      ],
+      "url": "https://proceedings.mlr.press/v235/nam24a.html",
+      "related_url": "https://jberner.info/data/ICML24_Berner_WoS.pdf",
+      "scope": "ICML 2024 proceedings abstract and author poster method panel",
+      "inspected_on": "2026-12-05"
+    },
+    {
+      "key": "wos-no",
+      "title": "Operator Learning Using Weak Supervision from Walk-on-Spheres",
+      "authors": [
+        "Hrishikesh Viswanath",
+        "Hong Chul Nam",
+        "Xi Deng",
+        "Julius Berner",
+        "Anima Anandkumar",
+        "Aniket Bera"
+      ],
+      "url": "https://arxiv.org/html/2603.01193v2",
+      "related_url": "https://arxiv.org/abs/2603.01193v2",
+      "scope": "v2 §§3–4, ideal and practical targets",
+      "inspected_on": "2026-12-05"
+    },
+    {
+      "key": "pun",
+      "title": "Planning under Noise with Neural Operators",
+      "authors": [
+        "Michael Chen",
+        "Hong Chul Nam",
+        "Xi Deng",
+        "Anima Anandkumar"
+      ],
+      "url": "https://arxiv.org/html/2610.28623v2",
+      "related_url": "https://arxiv.org/pdf/2610.28623v2",
+      "scope": "v2 Fig. 2 and §§2, 4, 6",
+      "inspected_on": "2026-12-05"
+    },
+    {
+      "key": "neural-cache",
+      "title": "Neural Caches for Monte Carlo Partial Differential Equation Solver",
+      "authors": [
+        "Zilu Li",
+        "Guandao Yang",
+        "Xi Deng",
+        "Christopher De Sa",
+        "Bharath Hariharan",
+        "Steve Marschner"
+      ],
+      "url": "https://www.cs.cornell.edu/~xideng/pub/li23ncache.pdf",
+      "related_url": "https://doi.org/10.1145/3610548.3618141",
+      "scope": "Fig. 2, §§4 and 6",
+      "inspected_on": "2026-12-05"
+    },
+    {
+      "key": "wost",
+      "title": "Walk on Stars: A Grid-Free Monte Carlo Method for PDEs with Neumann Boundary Conditions",
+      "authors": [
+        "Rohan Sawhney",
+        "Dario Seyb",
+        "Wojciech Jarosz",
+        "Keenan Crane"
+      ],
+      "url": "https://research.nvidia.com/labs/prl/publication/sawhney2023wost/",
+      "related_url": "https://research.nvidia.com/publication/2023-08_walk-stars-grid-free-monte-carlo-method-pdes-neumann-boundary-conditions",
+      "scope": "Author project page, reflecting boundary construction",
+      "inspected_on": "2026-12-05"
     }
   ]
 }

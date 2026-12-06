@@ -68,3 +68,15 @@ Author clarification: KV-cache exploration should serve sequential modeling of P
 Sources rechecked: Balla/Lawrence ICLR article introduction and representation/order discussion; https://huggingface.co/docs/transformers/cache_explanation, causal attention and per-layer cache explanation. The update-event formulation, immutable-history/latest-state distinction, training proposals and rollout cost counts are our hypotheses/derivations, not demonstrated results of those sources. New source-paper benchmark claims: none. The new original sequential diagram replaces the earlier static-only architecture in the displayed article; all six attributed paper figures remain.
 
 Sequential-revision validation: Hugo build passed with 69 local targets/fragments verified. The proposed diagram was visually inspected and its new-event arrow corrected to avoid suggesting an overwrite of the first event. Desktop and 390px mobile review confirmed the new equations render, with no MathJax error nodes or raw display delimiters. No sequential solver was implemented or benchmarked.
+
+## Walk supervision and the planning example (2026-12-05)
+
+| Source and coverage | Claim used in the article |
+|---|---|
+| Nam, Berner, Anandkumar, ICML 2024 proceedings abstract and method overview | Spatial-coordinate regression from a recursive Poisson estimator, including parameterized problems. |
+| Viswanath et al., WoS-NO v2, §§3–4 | The instance enters the operator. Few-trajectory targets support derivative-free regression. The mean of the practical capped/cached estimator can differ from the exact solution. |
+| Li et al., SIGGRAPH Asia 2023, Fig. 2 and §§4, 6 | WoS supervision fits a neural field. Inference can still run walks, querying the field for the continuation at a chosen depth. |
+| Sawhney et al., WoSt project overview | Star-shaped regions support Neumann conditions through reflection. |
+| Chen et al., PUN v2, Fig. 2, §§2, 4, 6 | Control–noise matching enables the screened equation. Mixed boundary conditions, weighted labels and learned continuation define supervision. Value and gradient supervision serve downstream local search. Collision-failure execution differs from ideal reflecting dynamics. |
+
+The conditional squared-loss decomposition is an original explanatory derivation for a finite-variance target. The heat-flux analogy and proposed comparison against a direct WoS-supervised operator are research proposals. This comparison covered mechanisms and assumptions. No benchmark results were reproduced.

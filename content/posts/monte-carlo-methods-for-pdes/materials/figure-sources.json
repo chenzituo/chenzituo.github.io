@@ -184,6 +184,17 @@
         "LatentDDM Fig. 1: expose local operator and composer roles"
       ],
       "note": "Exploratory next work, no solver or timing result. Immutable event history versus revisable assembled field; causal prefix caching within a solve is distinct from static-context caching across solves."
+    },
+    {
+      "file": "figures/planning-under-noise.png",
+      "source": "pun",
+      "figure": 2,
+      "pdf_page": 3,
+      "pdf_url": "https://arxiv.org/pdf/2610.28623v2",
+      "rights_note": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+      "type": "Complete source diagram, surrounding prose and caption cropped",
+      "extraction": "pdftoppm -f 3 -l 3 -scale-to 2600 -x 160 -y 163 -W 1525 -H 655 -png -singlefile",
+      "displayed_in_article": true
     }
   ],
   "demo": {

@@ -26,3 +26,5 @@ The narrative now states what is invariant before mentioning caching; derives a 
 ## Sequential-modeling refinement
 
 The author's next-work objective is sequential composition, not cache optimization in isolation. `sequential-composition.svg` repeats a marked regional geometry across a history, including a revisit, then separates the causal composer, local operator, updated field and newly appended event. Its history is immutable while the current field is revisable. The earlier static-only architecture is retained as a development asset but no longer displayed. This is original proposed machinery, so a source-paper figure cannot replace it without misattribution.
+
+PUN v2 Fig. 2 draws training walks and executed paths in separate rows around the same environment. The revised planning section uses the complete diagram so the reader can trace which branch survives at deployment. The caption connects multiple start positions to reuse of a single predicted field.

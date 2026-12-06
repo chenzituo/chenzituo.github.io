@@ -1,32 +1,24 @@
 ---
 title: "Walk on Anything: representations, composition, and models for physical fields"
 date: 2026-10-12
-lastmod: 2026-10-12
+lastmod: 2026-12-05
 draft: false
 completed: false
 tags: [pdes, monte-carlo, domain-decomposition, representation-learning, physics-foundation-models]
-summary: "From local physical responses to sequential PDE solving: an exploratory direction for LatentDDM, with representation, composition, and KV-cacheable inference designed together."
+summary: "A random walk can teach a network a temperature, a solution operator, or a field for planning. What would it have to teach us to join two rooms and conserve heat?"
 showtoc: true
 UseHugoToc: true
 math: true
 ShowReadingTime: true
 ---
 
-*A developing research note. The papers below establish several useful solver ideas; sequential composition as a next step for LatentDDM remains a research hypothesis.*
+Imagine measuring the temperature at one point in a building. A random walk starting there can tell us which wall supplied the heat. Now move the thermometer, change a wall temperature, or open a door between two rooms. Which part of the first calculation is still useful?
 
-Suppose we want to solve a temperature field in a building with many rooms. Could a model construct and refine the solution through a sequence of local computations, using what it has already learned about each room and the updates it has already made? If the boundary conditions change, which parts of that work remain useful?
+I followed this question through Hong Chul Nam’s work on neural Walk on Spheres. It leads from fitting a field at many points to learning an operator across many buildings. It also turns up in *Planning under Noise*, where the field tells a planner which way to move. The same sampling idea serves all three because a walk can supply a training target wherever we ask for one. What changes is the information the prediction must depend on.
 
-This is the direction I want to explore beyond our current LatentDDM work. It connects three design choices:
+For our work on LatentDDM, the hardest version is the open door. Two rooms that we could solve separately now exchange heat. I want to know what each room must communicate across the opening, and whether a learned sequence of local updates can bring the two predictions into balance.
 
-- **Representation:** describe a region by how it responds to its surroundings, so the description can survive a change of boundary values.
-- **Model:** learn a sequence of compositions and corrections that fits local responses into one physically compatible field.
-- **Infrastructure:** retain valid representations of the solve history and persistent context, so sequential inference can reuse work.
-
-Walk-based PDE solvers offer a concrete way to develop this argument. They turn boundary influence into something we can sample, tabulate, and compose. The connection to KV caching comes from the proposed sequential model: its growing history can support causal-prefix reuse, while a separate physical-context memory may support reuse across problems.
-
-Julia Balla and Hannah Lawrence's [ICLR article on autoregressive tokenization](https://iclr-blogposts.github.io/2026/blog/2026/autoregressive-tokenization/) motivates the representation question. A representation that reconstructs well may still leave difficult predictions for the model. For physical fields, I want to ask the corresponding question: **does the token contain the information needed to compose and reuse a local computation?** Here a token can be a continuous regional descriptor or a local update event. What to tokenize and how to order the computation are joint research choices; a spatial field does not prescribe either choice for us. My [reading note](/reads/autoregressive-tokenization/) develops the original tokenization discussion.
-
-## 1. What should a reusable piece of a physical field represent?
+## 1. How can one walk teach a field?
 
 ### A walk reveals boundary influence
 
@@ -48,7 +40,38 @@ Walk on Spheres exploits this representation by jumping between inscribed sphere
 
 {{< local-demo src="demos/walk-disk.html.txt" title="Interactive Walk on Spheres: change the query and number of walks" >}}
 
-Other PDEs and boundary conditions need their corresponding estimators. In particular, insulating boundaries cannot be handled by simply stopping a Dirichlet walk there.
+### From one thermometer to many buildings
+
+In the disk above, try starting at the center. The exact temperature is zero, yet a single walk can return a value near either extreme of the boundary data. If we keep the query fixed and repeat the experiment, the average boundary payoff approaches zero by symmetry. A network offers another way to spend the walks: scatter the starting points throughout the disk and fit one function to their noisy returns.
+
+Why should this work with even one return per query? Let \(a\) specify the PDE instance, \(x\) the query, and \(Y\) the random return. If its conditional mean is the solution \(u_a(x)\) and its variance is finite, the squared prediction error splits into two terms. For a prediction \(v\) fixed given \((a,x)\),
+
+$$
+\mathbb E[(v-Y)^2\mid a,x]
+= (v-u_a(x))^2 + \operatorname{Var}(Y\mid a,x).
+$$
+
+Only the first term changes when we change the prediction. The best population prediction is therefore the same as if we had supplied the exact temperature. More walks can reduce training noise. A stopping rule that shifts the mean introduces a different error, which averaging alone will preserve.
+
+Nam, Berner, and Anandkumar use recursive WoS estimates to train a coordinate network for Poisson problems. An interior source contributes along the walk in addition to the boundary payoff. Training shares information between query locations, and the loss can be evaluated without taking spatial derivatives of the predicted field. The authors also treat parameterized problems. [Neural Walk-on-Spheres, ICML 2024](https://proceedings.mlr.press/v235/nam24a.html)
+
+Viswanath, Nam, and colleagues make the PDE instance itself an input to a neural operator. A training example now says which domain, boundary data, and coefficients produced the noisy value at the query. This lets the fitted model answer for a held-out instance in one forward pass. Their Poisson experiments include changing geometries and spatially varying coefficients. They also identify where the clean regression argument above stops applying exactly: their practical early termination and caching introduce bias. [WoS-NO, §§3–5](https://arxiv.org/html/2603.01193v2#S3)
+
+### When the field has to guide a decision
+
+Keep the floor plan, make one doorway the goal, and ask a robot to reach it under execution noise. A wall held at zero temperature drains heat from the room. The analogous absorbing wall drains the goal signal along a narrow corridor. An insulated wall lets that signal extend farther down the corridor. Walk on Stars (WoSt) handles the corresponding reflecting Neumann condition using local star-shaped regions. The goal still has a prescribed Dirichlet value. [Sawhney et al., Walk on Stars](https://research.nvidia.com/labs/prl/publication/sawhney2023wost/)
+
+Chen, Nam, Deng, and Anandkumar use this distinction in *Planning under Noise*. Under their control–noise matching assumption, a transformation of the stochastic control value yields a desirability field governed by a screened Poisson equation. Weighted WoSt walks supervise the field, with a learned estimate of the remaining contribution when a walk reaches its step limit. At deployment, bounded local search uses the predicted field to choose a feasible move. The training walks and the route the robot executes have different jobs. [Planning under Noise, §§2 and 4](https://arxiv.org/html/2610.28623v2#S4)
+
+[![Planning inputs, predicted desirability and extracted routes above a separate training branch showing walks and noisy field estimates.](figures/planning-under-noise.png)](figures/planning-under-noise.png)
+
+*Follow the lower row during training and the upper row when planning a route. Several starting positions can query the same goal-conditioned field. Chen, Nam, Deng, and Anandkumar, [Fig. 2, p. 3](https://arxiv.org/pdf/2610.28623v2#page=3), cropped to the figure, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+Two neighboring values can each be close to their targets while their ordering is reversed. A planner following that slope would move the wrong way. This is why the paper supervises gradients as well as values and evaluates executed paths. Reflecting walls define the training field, while a collision during noisy execution can still end a trial. For heat conduction, the analogous downstream check will be the flux through the doorway. [Planning under Noise, §§4.3 and 6](https://arxiv.org/html/2610.28623v2#S6)
+
+### What else can a walk teach?
+
+There is another way to use a learned field. Li and colleagues run WoS at inference and query a neural field when a path reaches a chosen depth. The field estimates the unfinished part of the walk. This saves sampling work at the cost of any error in that continuation. Here the network participates in the estimator even after training. [Neural Caches for Monte Carlo Partial Differential Equation Solver, Fig. 2 and §6](https://www.cs.cornell.edu/~xideng/pub/li23ncache.pdf)
 
 [Guiding-Based Importance Sampling for Walk on Stars](https://arxiv.org/abs/2410.18944v3) learns where to sample. A neural field predicts directional proposal distributions, with reflection at Neumann boundaries and a learned mixture with uniform sampling. The importance weights preserve the target integral when support and weighting are correct. The learned object is a proposal, not the solution field itself. A guide trained for one boundary-value problem can depend on those values; fixed geometry alone does not establish that the learned guide can be reused.
 
@@ -56,7 +79,9 @@ Other PDEs and boundary conditions need their corresponding estimators. In parti
 
 *Huang, Ling, Zhao, and Xu, [Fig. 1, v3, p.1](https://arxiv.org/pdf/2410.18944v3#page=1). Figure-only excerpt; copyright the authors. Follow the arrows: the network changes the sampling distribution. The displayed comparison is the authors' result, not a result from this blog.*
 
-### From individual walks to a local response operator
+## 2. What should a room remember?
+
+A temperature network gives us the answer under the boundary conditions we supplied. An operator can accept new conditions, provided we know what to supply. Opening the door leaves us with an unknown: the temperature along the interface is part of the global solution. Before deciding how to find it, consider what we could compute locally for *any* proposed interface temperature.
 
 [Walk on Decomposed Subdomains (WoDS)](https://clementjambon.github.io/wods/) makes a different reusable object: local first-passage operators. It estimates short walks within subdomains and constructs overlapping co-edge regions to connect their interfaces. The paper's demonstrated setting is two-dimensional harmonic problems with homogeneous Neumann obstacles.
 
@@ -71,8 +96,6 @@ The useful representation is a map from boundary values to an interior response.
 *Jambon, Nabizadeh, and Konaković Luković, [WoDS Fig. 8, p.8](https://clementjambon.github.io/wods/refs/wods.pdf#page=8), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Figure-only crop. Read the blue arrow as “where can this query exit?” and the magenta arrow as “how does this boundary input influence the interior?” These are two views of the same matrix entry.*
 
 This gives the tokenization idea a physical meaning. A **field token** summarizes what a region is doing under one condition. A **response token** would summarize what the region can do under a specified family of conditions. The second may be more reusable, but it can require much more storage. Finding a compact, sufficiently accurate response representation is a research problem, not a benefit conferred by calling it a token.
-
-## 2. What must the composition model still solve?
 
 ### Local solutions need compatible interfaces
 
@@ -127,9 +150,7 @@ A related paper, [Learning to Solve PDEs on Neural Shape Representations](https:
 
 *Welschinger, Liu, Wang, and Mitra, [Fig. 2, v2, p.4](https://arxiv.org/pdf/2512.21311v2#page=4). Figure-only excerpt, credited to the authors. Notice the intermediate local coordinate frames and the final grid solver: “mesh-free” does not mean representation-free or discretization-free. Open the figure to inspect its small labels.*
 
-These examples help specify the model's job. Sampling guidance, geometric extension, and global composition learn different objects. A physics foundation model should make those roles explicit.
-
-[Divide-and-Denoise](https://arxiv.org/abs/2606.14756v1) provides a broader connection: it allocates responsibility among diffusion models over latent features as a sample evolves. That motivates learning who contributes where. For a physical field, such allocation must still respect the relevant interface and conservation conditions; the image-generation paper does not provide them.
+The narrow-band example makes a useful design test concrete. Its learned patch is useful because a grid update can consume the extension it produces. For our two rooms, the corresponding test is whether the composer can use a regional description to select compatible interface data. A compact encoding earns its place if that operation succeeds.
 
 ## 3. A next step for LatentDDM: model the solve as a sequence
 
@@ -221,14 +242,14 @@ A focused route from LatentDDM is:
 
 1. **Choose the sequence with the representation.** On a controlled elliptic task, compare field-block tokens with interface/update tokens. Start with a fixed traversal; compare coarse-to-fine or residual-driven scheduling at matched compute. All variants must receive the same available problem information.
 2. **Test composition on model-generated histories.** Begin with local-response pretraining, then train the composer on reference-solver trajectories or constructed correction sequences. Different valid update orders need not imply one uniquely correct trajectory. Evaluate free-running solves, repeated regional visits, error accumulation, and stopping behavior; teacher-forced next-step accuracy alone is insufficient.
-3. **Isolate the value of sequential modeling.** Compare against current two-pass LatentDDM, iterative numerical/neural coupling, and an appropriate global solver. Match field accuracy and report interface flux mismatch, boundary error, residuals, local-operator calls, and end-to-end latency.
+3. **Isolate the value of sequential modeling.** On the Poisson subset, give a direct WoS-supervised operator and the regional composer the same training instances and walk budget. Test changed wall temperatures on familiar floor plans and held-out floor plans separately. Include current two-pass LatentDDM, iterative coupling, and a numerical interface solve with reusable factors. Match field accuracy and report interface flux mismatch, boundary error, residuals, local-operator calls, and end-to-end latency.
 4. **Test the infrastructure separately.** Run the same causal model with and without prefix caching; check agreement, prefix edits, and changed problem conditioning. Ablate static-context reuse separately. Include numerical baselines that reuse response maps or factorizations.
 
 Caching avoids re-encoding a growing prefix, but it does not eliminate attention over that prefix or the sequential critical path. With \(T\) update events, \(N\) static context tokens, width \(d\), and \(L\) layers, a dense cached design uses order \(L(T+N)d\) KV storage. Its attention interactions over the full rollout still cost order \(L(T^2+TN)d\), assuming each event attends to its history and static context. These counts exclude the local PDE models, feed-forward layers, context preparation, and physical checks.
 
 We should therefore measure time to a specified solution error, including preparation and correction. Parallel regional batches, hierarchical summaries, or selective history retrieval may improve scaling, but each changes the dependency structure or model and requires an accuracy check. Reuse across many problems is a separate opportunity from prefix reuse within one solve.
 
-A physics foundation model remains the longer-term goal: transferable local response knowledge and a composition model that can organize computation across geometries, conditions, and tasks. **The next-work hypothesis is that representing a PDE solve as a sequence of physically meaningful compositions makes both the model and its execution more scalable.** Walk-based methods help identify the local objects; LatentDDM supplies the local-model/composer split; causal sequence modeling makes the KV-cache question consequential. The right tokens, order, correction mechanism, and training strategy are still under exploration.
+I would start with the two-room test. Reverse the endpoint temperatures, predict the new interface temperature, and measure the heat flux independently on each side. Then move the interface and repeat. A model that answers the first query cheaply has learned something about changing loads. A model that also restores flux balance after the second change gives us a reason to study how it composes regions. Only then would I ask how much of its update history is worth caching.
 
 ## Sources and reading scope
 
@@ -238,5 +259,4 @@ This is a targeted comparison of methods and representations, with original anal
 - Jambon, Nabizadeh, and Konaković Luković, [Walk on Decomposed Subdomains](https://clementjambon.github.io/wods/refs/wods.pdf), especially §§3–5 and Figs. 3, 5, 8.
 - Welschinger et al., [Learning to Solve PDEs on Neural Shape Representations, v2](https://arxiv.org/abs/2512.21311v2), §3 and Fig. 2.
 - Chen, Zhang, and Deng, [Learnable composition for neural operators, v1](https://arxiv.org/abs/2609.03069v1), §3, Fig. 1, and Appendix C.
-- Gupta et al., [Divide-and-Denoise, v1](https://arxiv.org/abs/2606.14756v1), §3, as a broader composition connection.
 - Balla and Lawrence, [Square Peg, Round Hole](https://iclr-blogposts.github.io/2026/blog/2026/autoregressive-tokenization/), ICLR Blogposts 2026.
