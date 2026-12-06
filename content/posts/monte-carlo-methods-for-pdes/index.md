@@ -5,6 +5,7 @@ lastmod: 2026-12-05
 draft: false
 completed: false
 tags: [pdes, monte-carlo, domain-decomposition, representation-learning, physics-foundation-models]
+description: "How Walk on Spheres supervises neural fields, operators, and planners, and what composing local PDE solutions across an interface would require."
 summary: "A random walk can teach a network a temperature, a solution operator, or a field for planning. What would it have to teach us to join two rooms and conserve heat?"
 showtoc: true
 UseHugoToc: true
@@ -51,7 +52,7 @@ $$
 = (v-u_a(x))^2 + \operatorname{Var}(Y\mid a,x).
 $$
 
-Only the first term changes when we change the prediction. The best population prediction is therefore the same as if we had supplied the exact temperature. More walks can reduce training noise. A stopping rule that shifts the mean introduces a different error, which averaging alone will preserve.
+Only the first term changes when we change the prediction. The best population prediction is therefore the same as if we had supplied the exact temperature. More walks can reduce training noise. A stopping rule that shifts the mean introduces a different error, which averaging alone will not remove.
 
 Nam, Berner, and Anandkumar use recursive WoS estimates to train a coordinate network for Poisson problems. An interior source contributes along the walk in addition to the boundary payoff. Training shares information between query locations, and the loss can be evaluated without taking spatial derivatives of the predicted field. The authors also treat parameterized problems. [Neural Walk-on-Spheres, ICML 2024](https://proceedings.mlr.press/v235/nam24a.html)
 
@@ -142,7 +143,7 @@ Our [Learnable composition for neural operators](https://arxiv.org/abs/2609.0306
 
 *Chen, Zhang, and Deng, [Fig. 1, p.4](https://arxiv.org/pdf/2609.03069v1#page=4), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Figure-only crop. In the middle path, predictions become tokens, tokens select corrections, and corrected inputs produce new local fields. Those tokens therefore depend on the current problem instance.*
 
-Two questions remain distinct: can the local operator produce the needed responses, and can the composition model select them? Better selection cannot repair a missing local response family. The paper's coverage/selection analysis formalizes this distinction under its assumptions (§3.2 and Appendix C); its Darcy and airfoil experiments do not establish KV-cache reuse.
+Two questions remain distinct: can the local operator produce the needed responses, and can the composition model select them? Better selection cannot repair a missing local response family. The paper's coverage/selection analysis formalizes this distinction under its assumptions (§3.2 and Appendix C). Its Darcy and airfoil experiments test this two-pass composer, not the sequential extension proposed in Section 3.
 
 A related paper, [Learning to Solve PDEs on Neural Shape Representations](https://arxiv.org/abs/2512.21311v2), makes another choice. Local geometry-conditioned patches learn a normal-constant extension in a narrow Cartesian band; aggregation is followed by a conventional grid PDE update.
 
@@ -179,7 +180,7 @@ Here \(i_m\) selects a region, \(c_m\) supplies its local conditions, and \(S_\t
 
 The index \(m\) counts **solver operations**, not physical time. An unsteady problem could have a physical-time sequence outside this composition loop, but those two axes should be evaluated separately.
 
-This brings Julia Balla and Hannah Lawrence's [tokenization question](https://iclr-blogposts.github.io/2026/blog/2026/autoregressive-tokenization/) directly into the next work: should a token describe a field block, an interface condition, a local response, or an update? And which ordering makes the next conditional prediction learnable? Domain composition supplies candidate units; it does not settle the representation or order.
+This brings Julia Balla and Hannah Lawrence's [tokenization question](https://iclr-blogposts.github.io/2026/blog/2026/autoregressive-tokenization/) ([reading note](/reads/autoregressive-tokenization/)) directly into the next work: should a token describe a field block, an interface condition, a local response, or an update? And which ordering makes the next conditional prediction learnable? Domain composition supplies candidate units; it does not settle the representation or order.
 
 ### Why a causal history can have a KV cache
 
@@ -216,9 +217,9 @@ A one-pass raster scan may propagate errors or miss long-range compatibility. Re
 
 The appeal of composition is that each sequential decision can invoke a substantial local computation. Instead of asking a sequence model to predict every scalar field value directly, we can ask it to choose useful conditions for a reusable local model. Whether this makes sequences shorter and conditionals easier is the hypothesis to test.
 
-### Keep two kinds of neural memory distinct
+### Keep the kinds of memory distinct
 
-The static-context idea remains useful, but it is a second memory beside the causal solve history:
+The static-context idea remains useful, but it is a second neural memory beside the causal solve history. Numerical reuse is a third, with its own validity conditions:
 
 | Memory | What it represents | When it can be reused |
 |---|---|---|
@@ -253,10 +254,15 @@ I would start with the two-room test. Reverse the endpoint temperatures, predict
 
 ## Sources and reading scope
 
-This is a targeted comparison of methods and representations, with original analytic reasoning. It is not an independent benchmark reproduction. Source figures retain their authorship; captions explain the particular feature used in the argument. Click a figure to inspect it at full resolution.
+This is a targeted comparison of methods and representations, with original analytic reasoning. It is not an independent benchmark reproduction. Source figures retain their authorship; captions explain the particular feature used in the argument. Click a figure to inspect it at full resolution. Entries follow their order in the text.
 
+- Nam, Berner, and Anandkumar, [Solving Poisson Equations using Neural Walk-on-Spheres](https://proceedings.mlr.press/v235/nam24a.html), ICML 2024.
+- Viswanath, Nam, Deng, Berner, Anandkumar, and Bera, [Operator Learning Using Weak Supervision from Walk-on-Spheres, v2](https://arxiv.org/abs/2603.01193v2), §§3–5.
+- Sawhney, Seyb, Jarosz, and Crane, [Walk on Stars: A Grid-Free Monte Carlo Method for PDEs with Neumann Boundary Conditions](https://research.nvidia.com/labs/prl/publication/sawhney2023wost/).
+- Chen, Nam, Deng, and Anandkumar, [Planning under Noise with Neural Operators, v2](https://arxiv.org/abs/2610.28623v2), §§2, 4, 6 and Fig. 2.
+- Li, Yang, Deng, De Sa, Hariharan, and Marschner, [Neural Caches for Monte Carlo Partial Differential Equation Solver](https://doi.org/10.1145/3610548.3618141), Fig. 2 and §§4, 6.
 - Huang et al., [Guiding-Based Importance Sampling for Walk on Stars, v3](https://arxiv.org/abs/2410.18944v3), especially §4 and Fig. 1.
 - Jambon, Nabizadeh, and Konaković Luković, [Walk on Decomposed Subdomains](https://clementjambon.github.io/wods/refs/wods.pdf), especially §§3–5 and Figs. 3, 5, 8.
-- Welschinger et al., [Learning to Solve PDEs on Neural Shape Representations, v2](https://arxiv.org/abs/2512.21311v2), §3 and Fig. 2.
 - Chen, Zhang, and Deng, [Learnable composition for neural operators, v1](https://arxiv.org/abs/2609.03069v1), §3, Fig. 1, and Appendix C.
+- Welschinger et al., [Learning to Solve PDEs on Neural Shape Representations, v2](https://arxiv.org/abs/2512.21311v2), §3 and Fig. 2.
 - Balla and Lawrence, [Square Peg, Round Hole](https://iclr-blogposts.github.io/2026/blog/2026/autoregressive-tokenization/), ICLR Blogposts 2026.

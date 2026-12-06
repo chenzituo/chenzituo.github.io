@@ -1,9 +1,10 @@
 ---
-title: "How and why we redefine latent representations for PDE solutions as functional learning?"
+title: "How and why should we redefine latent representations of PDE solutions as functional learning?"
 date: 2026-10-01T10:47:44-04:00
 draft: false
 tags: [functional-learning, pdes, neural-networks, flow-matching]
-summary: "Why PDE learning needs a functional view of latent codes, and how that view connects solvers, physical constraints, uncertainty, and adaptive transport."
+description: "A functional view of latent codes for PDE solutions, developed through functional gradient descent, operator learning, flow matching, and an RKHS field generator."
+summary: "Why PDE learning needs a functional view of latent codes, how it connects functional gradient descent, operator learning, and flow matching, and what it lets us say about a field generator's guarantees."
 showtoc: true
 tocopen: false
 UseHugoToc: true
@@ -11,6 +12,7 @@ math: true
 ShowReadingTime: true
 publishDate: 2026-10-01T10:47:44-04:00
 completed: true
+lastmod: 2026-12-05
 ---
 
 *Click any figure to open its full-resolution image.*
@@ -19,7 +21,9 @@ Suppose we learn temperature fields from simulations. Different simulations stor
 
 Neural PDE models often compress these observations into latent vectors. With a coordinate-query decoder, fixing the code \(z\) defines a whole function \(u_z(x)\). Its meaning comes from the code and decoder together. The important question is what this represented function lets us compute accurately.
 
-**Functional learning makes the field, its physical operations, and its required accuracy part of the learning problem.** We begin with those requirements, explain how arrays and codes describe functions, and then develop three learning tasks: finding a function, learning a map between functions, and generating a law over functions. Examples from functional gradient descent (FGD), functional operator learning (FOL), and functional flow matching (FFM) make these tasks concrete. Their shared ingredients lead to model design, accuracy requirements, and the open questions at the end.
+**Functional learning makes the field, its physical operations, and its required accuracy part of the learning problem.** We begin with those requirements, explain how arrays and codes describe functions, and then develop three learning tasks: finding a function, learning a map between functions, and generating a law over functions. Examples from functional gradient descent (FGD), functional operator learning (FOL), and functional flow matching (FFM) make these tasks concrete. Their shared ingredients lead to model design and accuracy requirements. Section 6 then applies the framework to RKHS Flow, our conditional field generator, before the Outlook and the derivations in Appendix A.
+
+*Reading guide.* Sections 1–2 set up the vocabulary used throughout. The three parts of Section 3 can be read independently. Sections 4–5 collect design choices and error estimates; Section 6 is the most technical; it draws on the RKHS and FFM parts of Section 3 and on Section 5.
 
 ## 1. What do we need from a learned PDE solution?
 
@@ -793,7 +797,7 @@ FunDiff also uses physical structure in the representation itself. For a suffici
 
 $$
 \mathbf v=(\partial_y\psi,-\partial_x\psi),
-\qquad\nabla\cdot\mathbf v=0,
+\qquad\nabla\cdot\mathbf v=0.
 $$
 
 The two mixed derivatives cancel, so this velocity is divergence-free by construction. A residual penalty takes another route: it penalizes violations at the points and with the weights used in the loss.

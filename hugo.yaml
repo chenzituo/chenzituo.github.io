@@ -110,6 +110,19 @@ markup:
         delimiters:
           block: [['$$', '$$'], ['\[', '\]']]
           inline: [['\(', '\)']]
+# Leaf-bundle resources are published by default. Keep downloaded papers,
+# private research notes, and working folders out of the site; linked
+# toy scripts/results in materials/ remain published.
+module:
+  mounts:
+    - source: content
+      target: content
+      excludeFiles:
+        - "**/materials/**/*.pdf"
+        - "**/materials/papers/**"
+        - "**/materials/archive/**"
+        - "**/materials/docs/**"
+        - "**/materials/rkhs_dfot_architecture_*/**"
 caches:
   images:
     dir: :cacheDir/images
