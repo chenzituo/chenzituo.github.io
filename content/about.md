@@ -52,6 +52,12 @@ Generative models and shared representations for physical dynamics.
 
 Hybrid physics–ML diagnostics, detonation modeling, and nanomaterial synthesis.
 
+- [Modeling of vibrational non-equilibrium in detonation with global kinetics](https://doi.org/10.1016/j.combustflame.2026.115360)
+
+  X. Huang, J. Vargas, **Z. Chen**, M. Lino da Silva, R. Mével, D. A. Lacoste, B. Wang. Combust. Flame 2026.
+- [Uncertainty-aware differentiable spectroscopy for multi-line temperature and multi-species tomography in an ammonia/methane-fueled McKenna burner](https://doi.org/10.1016/j.proci.2026.106721)
+
+  N. Tricard, S. Shanbhogue, M. Cherry, **Z. Chen**, C. Guerra-Garcia, A. Ghoniem, S. Deng. Proc. Combust. Inst. 2026.
 - [Hybrid physics-machine learning model for multispecies and temperature inference from FTIR spectra: Application to ammonia flames](https://doi.org/10.1016/j.proci.2025.105811)
 
   **Z. Chen**, N. Tricard, S. Deng. Proc. Combust. Inst. 2025.
