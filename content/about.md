@@ -17,17 +17,8 @@ Contact: [zituo@mit.edu](mailto:zituo@mit.edu).
 
 ## Mentorships
 
-### Mentors
-
-- [Qiaofeng Li](https://liqiaofeng1990.github.io/) — Assistant Professor of Mechanical Engineering, Zhejiang University
-- [Haixu Wu](https://wuhaixu2016.github.io/) — Postdoctoral Researcher, MIT CSAIL
-
-### Mentees
-
-- [Jacopo Boscariol](https://people.epfl.ch/jacopo.boscariol?lang=en) — Master’s student in Mechanical Engineering, EPFL · Visiting student at MIT
-- Tri Nguyen — Undergraduate in Mathematics, MIT
-- [Baiming Zhang](https://baiming-zhang.github.io/) — Undergraduate in Engineering Mechanics, Zhejiang University
-- William Zhao — Undergraduate in Electrical Engineering with Computer Science and Physics, MIT
+**Mentors** — [Qiaofeng Li](https://liqiaofeng1990.github.io/), [Haixu Wu](https://wuhaixu2016.github.io/)\
+**Mentees** — [Jacopo Boscariol](https://people.epfl.ch/jacopo.boscariol?lang=en), Tri Nguyen, [Baiming Zhang](https://baiming-zhang.github.io/), William Zhao
 
 ## Fields of Interest
 
