@@ -25,9 +25,9 @@ Contact: [zituo@mit.edu](mailto:zituo@mit.edu).
 ### Mentees
 
 - [Jacopo Boscariol](https://people.epfl.ch/jacopo.boscariol?lang=en) — Master’s student in Mechanical Engineering, EPFL · Visiting student at MIT
-- [Tri Nguyen](https://misti.mit.edu/tri-italy) — Undergraduate in Mathematics, MIT
+- Tri Nguyen — Undergraduate in Mathematics, MIT
 - [Baiming Zhang](https://baiming-zhang.github.io/) — Undergraduate in Engineering Mechanics, Zhejiang University
-- [William Zhao](https://deng.mit.edu/people.html#:~:text=Majoring%20in%20Electrical%20Engineering%20with%20Computer%20Science%20and%20Physics%2C%20Class%20of%202029) — Undergraduate in Electrical Engineering with Computer Science and Physics, MIT
+- William Zhao — Undergraduate in Electrical Engineering with Computer Science and Physics, MIT
 
 ## Fields of Interest
 
