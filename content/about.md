@@ -9,9 +9,25 @@ Contact: [zituo@mit.edu](mailto:zituo@mit.edu).
 
 ## Education
 
-- **Massachusetts Institute of Technology** — PhD, MechE · Jan 2026–present.
-- **Massachusetts Institute of Technology** — SM, MechE · Sep 2023–Jan 2026.
-- **Tsinghua University** — BS, Energy & Power Eng. · Aug 2019–Jun 2023.
+- **Massachusetts Institute of Technology** · Advised by [Sili Deng](https://meche.mit.edu/people/faculty/silideng@mit.edu)
+  - PhD, Mechanical Engineering · Jan 2026–present
+  - SM, Mechanical Engineering · Sep 2023–Jan 2026
+- **Tsinghua University** · Advised by [Rémy Mével](https://www.researchgate.net/profile/Remy-Mevel-2)
+  - BS, Energy & Power Engineering · Aug 2019–Jun 2023
+
+## Mentorships
+
+### Mentors
+
+- [Qiaofeng Li](https://liqiaofeng1990.github.io/) — Assistant Professor of Mechanical Engineering, Zhejiang University
+- [Haixu Wu](https://wuhaixu2016.github.io/) — Postdoctoral Researcher, MIT CSAIL
+
+### Mentees
+
+- [Jacopo Boscariol](https://people.epfl.ch/jacopo.boscariol?lang=en) — Master’s student in Mechanical Engineering, EPFL · Visiting student at MIT
+- [Tri Nguyen](https://misti.mit.edu/tri-italy) — Undergraduate in Mathematics, MIT
+- [Baiming Zhang](https://baiming-zhang.github.io/) — Undergraduate in Engineering Mechanics, Zhejiang University
+- [William Zhao](https://deng.mit.edu/people.html#:~:text=Majoring%20in%20Electrical%20Engineering%20with%20Computer%20Science%20and%20Physics%2C%20Class%20of%202029) — Undergraduate in Electrical Engineering with Computer Science and Physics, MIT
 
 ## Fields of Interest
 
